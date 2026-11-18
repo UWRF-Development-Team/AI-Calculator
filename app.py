@@ -400,7 +400,17 @@ class SettingsFrame(ttk.Frame):
         self.app = app
 
         ttk.Label(self, text="Application Theme:").grid(row=0, column=0)
-        ttk.Button(self,text="Switch Theme", command=self.app.toggle_theme).grid(row=0, column=1)
+
+        self.theme_var = tk.StringVar(value=self.app.current_theme.name)
+
+        self.theme_dropdown = ttk.Combobox(self, textvariable=self.theme_var, values=list(THEMES.keys()),state="readonly")
+        self.theme_dropdown.grid(row=0, column=1, padx=10, pady=10)
+        self.theme_dropdown.bind("<<ComboboxSelected>>", self.change_theme)
+
+    def change_theme(self, event=None):
+        selected_theme = self.theme_var.get()
+        self.app.current_theme = THEMES[selected_theme]
+        self.app.apply_theme()
 
 class App(tk.Tk):
     def __init__(self):
@@ -462,14 +472,6 @@ class App(tk.Tk):
 
         self.apply_theme()
 
-    def toggle_theme(self):
-        if self.current_theme == THEMES["Light"]:
-            self.current_theme = THEMES["Dark"]
-        else:
-            self.current_theme = THEMES["Light"]
-
-        self.apply_theme()
-
     def apply_theme(self):
         theme = self.current_theme
 
@@ -484,6 +486,8 @@ class App(tk.Tk):
         self.style.map("TNotebook.Tab",background=[("selected", theme.accent)])
 
         self.style.configure("My.TFrame",background=theme.accent)
+        
+        self.style.configure("TCombobox", foreground=theme.foreground, fieldbackground=theme.canvas, background=theme.background)
 
         self.canvas_frame.canvas.configure(bg=theme.canvas, highlightbackground=theme.border)
 
