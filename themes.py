@@ -34,9 +34,32 @@ class DarkTheme(Theme):
             border="#696E71"
         )
 
+class BlueTheme(Theme):
+    def __init__(self):
+        super().__init__(
+            "Blue",
+            "#151B2B",  # Background
+            "#E6EAF2",  # Foreground
+            "#F8F9FA",  # Canvas
+            "#4169A1",  # Accent
+            "#34415A"   # Border
+        )
+
+class GreenTheme(Theme):
+    def __init__(self):
+        super().__init__(
+            "Green",
+            "#17251D",  # Background
+            "#E3EFE5",  # Foreground
+            "#F8F9FA",  # Canvas
+            "#3D8054",  # Accent
+            "#405B47"   # Border
+        )
 
 # Global collection of themes
 THEMES = {
     "Light": LightTheme(),
-    "Dark": DarkTheme()
+    "Dark": DarkTheme(),
+    "Blue": BlueTheme(),
+    "Green": GreenTheme()
 }
