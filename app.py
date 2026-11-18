@@ -399,7 +399,7 @@ class SettingsFrame(ttk.Frame):
         super().__init__(container)
         self.app = app
 
-        ttk.Label(self, text="Application Theme:").grid(row=0, column=0)
+        ttk.Label(self, text="Application Theme:").grid(row=0, column=0, padx=10)
 
         self.theme_var = tk.StringVar(value=self.app.current_theme.name)
 
