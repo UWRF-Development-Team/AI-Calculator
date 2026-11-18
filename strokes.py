@@ -37,8 +37,8 @@ class Stroke(ABC):
 # Color must be black
 # Overridden methods draw a simple straight line
 class BrushStroke(Stroke):
-    def __init__(self, start, end):
-        super().__init__(start, end, "black")
+    def __init__(self, start, end, color="black"):
+        super().__init__(start, end, color)
 
     def draw_canvas(self, canvas):
         self.canvas_object_id = canvas.create_line(self.start.x, self.start.y, self.end.x, self.end.y, fill=self.color, width=3)

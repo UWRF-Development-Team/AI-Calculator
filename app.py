@@ -491,6 +491,8 @@ class App(tk.Tk):
 
         self.canvas_frame.canvas.configure(bg=theme.canvas, highlightbackground=theme.border)
 
+        if hasattr(self, "canvas_frame") and hasattr(self.canvas_frame, "history"):
+            self.canvas_frame.history.change_stroke_color(theme.stroke)
 
     def toggle_mode(self, event=None):
         self.toolbar_frame.toggle_mode()

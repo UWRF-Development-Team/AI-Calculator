@@ -60,3 +60,19 @@ class History:
         self.main_history = StrokeCollection()
         self.undo_history = StrokeCollection()
         self.redraw()
+
+    def change_stroke_color(self, color):
+
+        def update_strokes(collection):
+            for stroke in collection.as_list():
+
+                if isinstance(stroke, StrokeCollection):
+                    update_strokes(stroke)
+
+                elif isinstance(stroke, BrushStroke):
+                    stroke.color = color
+
+        update_strokes(self.main_history)
+        update_strokes(self.undo_history)
+
+        self.redraw()
