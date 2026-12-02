@@ -20,16 +20,21 @@ class EquationHistory:
 
 class EquationElement:
     def __init__(self, frame, num):
-        self.answer = Label(frame, text="")
-        self.equation = Label(frame, text="")
+        if num == 0: font = "TkDefaultFont", 20, "bold"
+        else: font = "TkDefaultFont", 10, "normal"
+        
+        self.answer = Label(frame, text="", font=font)
+        self.equals = Label(frame, text="=", font=font)
+        self.equation = Label(frame, text="", font=font)
         self.copy_answer = Button(frame, text="Copy",
             command=lambda: copy(frame, self.answer["text"]))
         self.copy_equation = Button(frame, text="Copy",
             command=lambda: copy(frame, self.equation["text"]))
 
-        self.answer.grid(column=2, row=num, sticky="E")
-        self.equation.grid(column=1, row=num, sticky="W")
-        self.copy_answer.grid(column=3, row=num, sticky="E")
+        self.answer.grid(column=3, row=num, sticky="W")
+        self.equals.grid(column=2, row=num)
+        self.equation.grid(column=1, row=num, sticky="E")
+        self.copy_answer.grid(column=4, row=num, sticky="E")
         self.copy_equation.grid(column=0, row=num, sticky="W")
 
 

@@ -45,22 +45,16 @@ class HistoryFrame(ttk.Frame):
         #Setting Rows and Columns size/style
         self.columnconfigure(0, weight = 0)
         self.columnconfigure(1, weight = 1)
-        self.columnconfigure(2, weight = 1)
-        self.columnconfigure(3, weight = 0)
+        self.columnconfigure(2, weight = 0)
+        self.columnconfigure(3, weight = 1)
+        self.columnconfigure(4, weight = 0)        
         self.rowconfigure(0, weight = 1, uniform = "rows")
         self.rowconfigure(1, weight = 1, uniform = "rows")
         self.rowconfigure(2, weight = 1, uniform = "rows")
-        self.rowconfigure(3, weight = 1, uniform = "rows")
 
         #Equation History
         self.equation_history = EquationHistory(self, 3)
 
-        #AI Output Row
-        self.output = tk.Text(self, height = 1, width = 40)
-        self.output.grid(row = 3)
-        self.output.insert(index = 1.0, chars = "AI OUTPUT")
-        self.output.config(state = "disabled")
-        self.output.grid(column = 1, row = 3, columnspan = 2, sticky ="EW")
 
 class ExtendedHistoryFrame(ttk.Frame):
     def __init__(self, container):
