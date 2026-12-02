@@ -20,11 +20,10 @@ class EquationHistory:
 
 class EquationElement:
     def __init__(self, frame, num):
-        if num == 0: font = "TkDefaultFont", 20, "bold"
-        else: font = "TkDefaultFont", 10, "normal"
-        
+        font = ("TkDefaultFont", 20, "bold") if num == 0 else ("TkDefaultFont", 20)
+
         self.answer = Label(frame, text="", font=font)
-        self.equals = Label(frame, text="=", font=font)
+        self.equals = Label(frame, text="=", font=("TkDefaultFont", 15))
         self.equation = Label(frame, text="", font=font)
         self.copy_answer = Button(frame, text="Copy",
             command=lambda: copy(frame, self.answer["text"]))
