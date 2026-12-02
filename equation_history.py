@@ -36,11 +36,12 @@ class EquationElement:
     def update(self, equation_string):
         self.equation["text"] = equation_string
         if equation_string == "": self.answer["text"] = ""
-        else:
-            try:
-                self.answer["text"] = eval(equation_string) # Technically bad
-            except SyntaxError:
-                self.answer["text"] = "?"
+        try:
+            self.answer["text"] = f"{eval(equation_string):.3f}".removesuffix(".000")  # Eval is technically bad
+        except SyntaxError:
+            self.answer["text"] = "?"
+        except ZeroDivisionError:
+            self.answer["text"] = "DIV0"
 
 def copy(frame, text):
     frame.clipboard_clear()
