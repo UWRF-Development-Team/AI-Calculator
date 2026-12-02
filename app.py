@@ -294,6 +294,7 @@ class ToolbarFrame(ttk.Frame):
 
         self.canvas = canvas
         self.display = display
+        self.confidence_strokes = []
 
         self.calc_mode = True
 
@@ -377,6 +378,9 @@ class ToolbarFrame(ttk.Frame):
                 x, y, w, h = cv2.boundingRect(cnt)
                 sorted_contours.append([x, y, w, h])
         sorted_contours.sort()
+        for stroke in self.confidence_strokes:
+            stroke.remove_canvas(app.canvas_frame.canvas)
+        self.confidence_strokes = []
         for bounds in sorted_contours:
             x, y, w, h = bounds
             proc = process_image(self.canvas.image, [x,y,x+w,y+h])
@@ -384,8 +388,9 @@ class ToolbarFrame(ttk.Frame):
             array = np.expand_dims(arr, axis=0)
             prediction, confident = classifier.predict(array)
             if not confident:
-                BoundingStroke(CoordinatePair(x, y), CoordinatePair(x + w, y + h))\
-                 .draw(self.canvas.canvas, self.canvas.image)
+                stroke = BoundingStroke(CoordinatePair(x, y), CoordinatePair(x + w, y + h))
+                stroke.draw(self.canvas.canvas, self.canvas.image)
+                self.confidence_strokes.append(stroke)
             predicted_characters.append(prediction)
             print(confident)
             print(prediction)
@@ -503,7 +508,6 @@ class App(tk.Tk):
         self.canvas_frame.toggle_mode()
 
     def update_text(self, equation):
-        # todo send model code here
         self.extended_history_frame.equation_history.enqueue(equation)
         self.history_frame.equation_history.enqueue(equation)
 
