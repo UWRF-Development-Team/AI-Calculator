@@ -404,12 +404,11 @@ class ToolbarFrame(ttk.Frame):
         self.update_buttons()
 
 class SettingsFrame(ttk.Frame):
-    def __init__(self, container, app):
+    def __init__(self, container):
         super().__init__(container)
-        self.app = app
 
         ttk.Label(self, text="Application Theme:").grid(row=0, column=0)
-        ttk.Button(self,text="Switch Theme", command=self.app.toggle_theme).grid(row=0, column=1)
+        ttk.Button(self,text="Switch Theme", command=app.toggle_theme).grid(row=0, column=1)
 
 class App(tk.Tk):
     def __init__(self):
@@ -466,7 +465,7 @@ class App(tk.Tk):
         self.toolbar_frame.update_buttons()
 
         #Settings Tab
-        self.settings_frame = SettingsFrame(tabs_frame.tab3, self)
+        self.settings_frame = SettingsFrame(tabs_frame.tab3)
         self.settings_frame.grid(row=0, column=0, sticky="NW")
 
         self.apply_theme()
