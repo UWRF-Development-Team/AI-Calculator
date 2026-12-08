@@ -12,7 +12,7 @@ from tensorflow.python.keras.utils.data_utils import Sequence
 
 from equation_history import EquationHistory
 from history import *
-from themes import THEMES
+from themes import THEMES, Theme
 from models import *
 
 classifier = Classifier()
@@ -433,6 +433,14 @@ class SettingsFrame(ttk.Frame):
         }
         json.dump(settings, open("./settings.json", "w"), indent=2)
 
+    def load_settings(self):
+        settings_fp = Path("./settings.json")
+        if not settings_fp.is_file(): return
+
+        settings = json.load(open(str(settings_fp), "r"))
+        print(settings)
+        self.theme = Theme(**settings["theme"])
+        self.fullscreen = settings["fullscreen"]
 
     # Todo set theme, based on a dropdown
     def toggle_theme(self):
@@ -448,6 +456,7 @@ class SettingsFrame(ttk.Frame):
         app.attributes("-fullscreen", self.fullscreen)
 
     def initialize(self, app):
+        self.load_settings()
         app.attributes("-fullscreen", self.fullscreen)
         app.set_theme(self.theme)
 
