@@ -415,6 +415,9 @@ class SettingsFrame(ttk.Frame):
         ttk.Label(self, text="Toggle Fullscreen:").grid(row=1, column=0)
         ttk.Button(self, text="◱", command=self.toggle_fullscreen).grid(row=1, column=1)
 
+        ttk.Label(self, text="Close:").grid(row=2, column=0)
+        ttk.Button(self, text="✕", command=app.destroy).grid(row=2, column=1)
+
     def toggle_fullscreen(self):
         self.fullscreen = not self.fullscreen
         app.attributes("-fullscreen", self.fullscreen)
