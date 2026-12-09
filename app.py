@@ -438,7 +438,6 @@ class SettingsFrame(ttk.Frame):
         if not settings_fp.is_file(): return
 
         settings = json.load(open(str(settings_fp), "r"))
-        print(settings)
         self.theme = Theme(**settings["theme"])
         self.fullscreen = settings["fullscreen"]
 
