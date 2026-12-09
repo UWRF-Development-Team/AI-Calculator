@@ -44,7 +44,7 @@ class BrushStroke(Stroke):
         self.canvas_object_id = canvas.create_line(self.start.x, self.start.y, self.end.x, self.end.y, fill=self.color, width=3)
 
     def draw_image(self, image):
-        image.line([self.start.x, self.start.y, self.end.x, self.end.y], self.color, width=3)
+        image.line([self.start.x, self.start.y, self.end.x, self.end.y], "black", width=3)
 
 class BoundingStroke(Stroke):
     def __init__(self, start, end):
@@ -76,7 +76,7 @@ class EraserStroke(Stroke):
         self.canvas_object_id = canvas.create_oval(coords[0], coords[1], coords[2], coords[3], fill=self.color, outline=self.color)
 
     def draw_image(self, image):
-        image.ellipse(self.get_circle_coords(self.end, 16), self.color)
+        image.ellipse(self.get_circle_coords(self.end, 16), "white")
 
     def get_circle_coords(self, coords, width):
         return [
