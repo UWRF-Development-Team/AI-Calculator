@@ -12,7 +12,7 @@ from tensorflow.python.keras.utils.data_utils import Sequence
 
 from equation_history import EquationHistory
 from history import *
-from themes import THEMES
+from themes import THEMES, Theme
 from models import *
 
 classifier = Classifier()
@@ -47,7 +47,7 @@ class HistoryFrame(ttk.Frame):
         self.columnconfigure(1, weight = 1)
         self.columnconfigure(2, weight = 0)
         self.columnconfigure(3, weight = 1)
-        self.columnconfigure(4, weight = 0)        
+        self.columnconfigure(4, weight = 0)
         self.rowconfigure(0, weight = 1, uniform = "rows")
         self.rowconfigure(1, weight = 1, uniform = "rows")
         self.rowconfigure(2, weight = 1, uniform = "rows")
@@ -143,7 +143,13 @@ class CanvasFrame(ttk.Frame):
         if self.drawing:
             start = CoordinatePair(self.old_x, self.old_y)
             # Can be either a dark line (Brush) or white line (Eraser)
-            stroke = self.draw_type(start, end)
+
+            #Sets current drawing color to stroke color or eraser color
+            if self.draw_type == BrushStroke:
+                stroke = BrushStroke(start, end, self.winfo_toplevel().current_theme.stroke)
+            else:
+                stroke = EraserStroke(start, end, self.winfo_toplevel().current_theme.canvas)
+
             stroke.draw(self.canvas, self.draw)
             self.current_stroke.append(stroke)
         else:
@@ -410,12 +416,60 @@ class ToolbarFrame(ttk.Frame):
         self.update_buttons()
 
 class SettingsFrame(ttk.Frame):
-    def __init__(self, container, app):
+    def __init__(self, container, app, fullscreen=False, theme=THEMES["Light"]):
         super().__init__(container)
-        self.app = app
 
-        ttk.Label(self, text="Application Theme:").grid(row=0, column=0)
-        ttk.Button(self,text="Switch Theme", command=self.app.toggle_theme).grid(row=0, column=1)
+        self.fullscreen = fullscreen
+        self.theme = theme
+
+        self.initialize(app)
+
+        ttk.Label(self, text="Application Theme:").grid(row=0, column=0, padx=10)
+
+        self.theme_var = tk.StringVar(value=app.current_theme.name)
+
+        self.theme_dropdown = ttk.Combobox(self, textvariable=self.theme_var, values=list(THEMES.keys()),state="readonly")
+        self.theme_dropdown.grid(row=0, column=1, padx=10, pady=10)
+        self.theme_dropdown.bind("<<ComboboxSelected>>", lambda event: self.set_and_save(self.change_theme))
+
+        ttk.Label(self, text="Toggle Fullscreen:").grid(row=1, column=0)
+        ttk.Button(self, text="◱", command=lambda: self.set_and_save(self.toggle_fullscreen)).grid(row=1, column=1)
+
+        ttk.Label(self, text="Close:").grid(row=2, column=0)
+        ttk.Button(self, text="✕", command=app.destroy).grid(row=2, column=1)
+
+    def change_theme(self):
+        selected_theme = self.theme_var.get()
+        self.theme = THEMES[selected_theme]
+        app.set_theme(self.theme)
+
+    def set_and_save(self, function):
+        function()
+        self.save_settings()
+
+    def save_settings(self):
+        settings = {
+            "theme": self.theme.__dict__,
+            "fullscreen": self.fullscreen
+        }
+        json.dump(settings, open("./settings.json", "w"), indent=2)
+
+    def load_settings(self):
+        settings_fp = Path("./settings.json")
+        if not settings_fp.is_file(): return
+
+        settings = json.load(open(str(settings_fp), "r"))
+        self.theme = Theme(**settings["theme"])
+        self.fullscreen = settings["fullscreen"]
+
+    def toggle_fullscreen(self):
+        self.fullscreen = not self.fullscreen
+        app.attributes("-fullscreen", self.fullscreen)
+
+    def initialize(self, app):
+        self.load_settings()
+        app.attributes("-fullscreen", self.fullscreen)
+        app.set_theme(self.theme)
 
 class App(tk.Tk):
     def __init__(self):
@@ -480,11 +534,8 @@ class App(tk.Tk):
 
         self.apply_theme()
 
-    def toggle_theme(self):
-        if self.current_theme == THEMES["Light"]:
-            self.current_theme = THEMES["Dark"]
-        else:
-            self.current_theme = THEMES["Light"]
+    def set_theme(self, theme):
+        self.current_theme = theme
 
         self.apply_theme()
 
@@ -503,8 +554,12 @@ class App(tk.Tk):
 
         self.style.configure("My.TFrame",background=theme.accent)
 
+        self.style.configure("TCombobox", foreground=theme.foreground, fieldbackground=theme.canvas, background=theme.background)
+
         self.canvas_frame.canvas.configure(bg=theme.canvas, highlightbackground=theme.border)
 
+        if hasattr(self, "canvas_frame") and hasattr(self.canvas_frame, "history"):
+            self.canvas_frame.history.change_stroke_color(theme.stroke, theme.canvas)
 
     def toggle_mode(self, event=None):
         self.toolbar_frame.toggle_mode()
