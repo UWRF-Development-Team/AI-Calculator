@@ -12,7 +12,7 @@ from tensorflow.python.keras.utils.data_utils import Sequence
 
 from equation_history import EquationHistory
 from history import *
-from themes import THEMES
+from themes import THEMES, Theme
 from models import *
 
 classifier = Classifier()
@@ -404,12 +404,60 @@ class ToolbarFrame(ttk.Frame):
         self.update_buttons()
 
 class SettingsFrame(ttk.Frame):
-    def __init__(self, container, app):
+    def __init__(self, container, app, fullscreen=False, theme=THEMES["Light"]):
         super().__init__(container)
-        self.app = app
+
+        self.fullscreen = fullscreen
+        self.theme = theme
+
+        self.initialize(app)
 
         ttk.Label(self, text="Application Theme:").grid(row=0, column=0)
-        ttk.Button(self,text="Switch Theme", command=self.app.toggle_theme).grid(row=0, column=1)
+        ttk.Button(self, text="Switch Theme", command=lambda: self.set_and_save(self.toggle_theme)).grid(row=0, column=1)
+
+        ttk.Label(self, text="Toggle Fullscreen:").grid(row=1, column=0)
+        ttk.Button(self, text="◱", command=lambda: self.set_and_save(self.toggle_fullscreen)).grid(row=1, column=1)
+
+        ttk.Label(self, text="Close:").grid(row=2, column=0)
+        ttk.Button(self, text="✕", command=app.destroy).grid(row=2, column=1)
+
+
+    def set_and_save(self, function):
+        function()
+        self.save_settings()
+
+    def save_settings(self):
+        settings = {
+            "theme": self.theme.__dict__,
+            "fullscreen": self.fullscreen
+        }
+        json.dump(settings, open("./settings.json", "w"), indent=2)
+
+    def load_settings(self):
+        settings_fp = Path("./settings.json")
+        if not settings_fp.is_file(): return
+
+        settings = json.load(open(str(settings_fp), "r"))
+        self.theme = Theme(**settings["theme"])
+        self.fullscreen = settings["fullscreen"]
+
+    # Todo set theme, based on a dropdown
+    def toggle_theme(self):
+        if self.theme == THEMES["Light"]:
+            self.theme = THEMES["Dark"]
+        else:
+            self.theme = THEMES["Light"]
+        app.set_theme(self.theme)
+
+
+    def toggle_fullscreen(self):
+        self.fullscreen = not self.fullscreen
+        app.attributes("-fullscreen", self.fullscreen)
+
+    def initialize(self, app):
+        self.load_settings()
+        app.attributes("-fullscreen", self.fullscreen)
+        app.set_theme(self.theme)
 
 class App(tk.Tk):
     def __init__(self):
@@ -471,11 +519,8 @@ class App(tk.Tk):
 
         self.apply_theme()
 
-    def toggle_theme(self):
-        if self.current_theme == THEMES["Light"]:
-            self.current_theme = THEMES["Dark"]
-        else:
-            self.current_theme = THEMES["Light"]
+    def set_theme(self, theme):
+        self.current_theme = theme
 
         self.apply_theme()
 
