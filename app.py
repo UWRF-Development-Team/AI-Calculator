@@ -64,6 +64,12 @@ class ExtendedHistoryFrame(ttk.Frame):
         self["borderwidth"] = 2
         self["padding"] = 10
 
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+
+        self.history_container = ttk.Frame(self)
+        self.history_container.grid(row=0, column=0, sticky = "NSEW")
+
         self.equation_history = EquationHistory(self, 10)
 
 # Canvas Frame
@@ -430,9 +436,12 @@ class App(tk.Tk):
         # self.minsize(640, 320)
 
         self.columnconfigure(0, weight = 1)
+        self.rowconfigure(0, weight = 1)
+        self.rowconfigure(1, weight = 0)
+        self.rowconfigure(2, weight = 0)
+        
         # self.rowconfigure(0, weight = 3, uniform = "rows")
         # self.rowconfigure(1, weight = 0, uniform = "rows")
-        self.rowconfigure(2, weight = 1,)
         # self.rowconfigure(3, weight = 1, uniform = "rows")
 
         self.__create_frames()
