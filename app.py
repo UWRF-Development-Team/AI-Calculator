@@ -3,14 +3,16 @@ import numpy as np
 from tkinter import ttk, messagebox
 from typing import assert_type 
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from keras.utils import img_to_array
 import json
 from matplotlib import pyplot as plt
+import cv2
+from tensorflow.python.keras.utils.data_utils import Sequence
 
 from equation_history import EquationHistory
 from history import *
-from themes import THEMES
+from themes import THEMES, Theme
 from models import *
 
 classifier = Classifier()
@@ -43,22 +45,16 @@ class HistoryFrame(ttk.Frame):
         #Setting Rows and Columns size/style
         self.columnconfigure(0, weight = 0)
         self.columnconfigure(1, weight = 1)
-        self.columnconfigure(2, weight = 1)
-        self.columnconfigure(3, weight = 0)
+        self.columnconfigure(2, weight = 0)
+        self.columnconfigure(3, weight = 1)
+        self.columnconfigure(4, weight = 0)
         self.rowconfigure(0, weight = 1, uniform = "rows")
         self.rowconfigure(1, weight = 1, uniform = "rows")
         self.rowconfigure(2, weight = 1, uniform = "rows")
-        self.rowconfigure(3, weight = 1, uniform = "rows")
 
         #Equation History
         self.equation_history = EquationHistory(self, 3)
 
-        #AI Output Row
-        self.output = tk.Text(self, height = 1, width = 40)
-        self.output.grid(row = 3)
-        self.output.insert(index = 1.0, chars = "AI OUTPUT")
-        self.output.config(state = "disabled")
-        self.output.grid(column = 1, row = 3, columnspan = 2, sticky ="EW")
 
 class ExtendedHistoryFrame(ttk.Frame):
     def __init__(self, container):
@@ -141,7 +137,7 @@ class CanvasFrame(ttk.Frame):
         if self.drawing:
             start = CoordinatePair(self.old_x, self.old_y)
             # Can be either a dark line (Brush) or white line (Eraser)
-            
+
             #Sets current drawing color to stroke color or eraser color
             if self.draw_type == BrushStroke:
                 stroke = BrushStroke(start, end, self.winfo_toplevel().current_theme.stroke)
@@ -298,6 +294,7 @@ class ToolbarFrame(ttk.Frame):
 
         self.canvas = canvas
         self.display = display
+        self.confidence_strokes = []
 
         self.calc_mode = True
 
@@ -369,24 +366,36 @@ class ToolbarFrame(ttk.Frame):
         self.file_name.delete(0, tk.END)
 
     def submit(self, event=None):
-        app.update_text("5+5")
-#        # TODO send information to model
-#        pass
-        image_array = img_to_array(self.canvas.image.resize((160, 80)))
-        image_array = np.expand_dims(image_array, axis=0)
-        detector_prediction = detector.predict(image_array)
-        print(detector_prediction)
-        for bounds in detector_prediction:
-            if bounds[0] > bounds[2] or bounds[1] > bounds[3]:
-                continue
-            BoundingStroke(CoordinatePair(*bounds[:2]), CoordinatePair(*bounds[2:4])).draw(self.canvas.canvas, self.canvas.image)
-            arr = img_to_array(classifier.crop(self.canvas.image, bounds).resize((32, 32)))
-            # TODO double double double check shape here, this might not actually be the right image portion
-            # or even a meaningful image at all
-            # plt.plot(arr)
+
+        # Todo move me to model or something probably and just take self.canvas.image as a parameter
+        # And return a string
+        _, thresh = cv2.threshold(np.array(self.canvas.image).copy(), 127, 255, cv2.THRESH_BINARY_INV)
+        contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        predicted_characters = []
+        sorted_contours = []
+        for cnt in contours:
+            if cv2.contourArea(cnt) > 5:
+                x, y, w, h = cv2.boundingRect(cnt)
+                sorted_contours.append([x, y, w, h])
+        sorted_contours.sort()
+        for stroke in self.confidence_strokes:
+            stroke.remove_canvas(app.canvas_frame.canvas)
+        self.confidence_strokes = []
+        for bounds in sorted_contours:
+            x, y, w, h = bounds
+            proc = process_image(self.canvas.image, [x,y,x+w,y+h])
+            arr = img_to_array(proc, dtype="float32")/255.0
             array = np.expand_dims(arr, axis=0)
-            print(classifier.predict(array))
-        # TODO: hook me up to the detector!
+            prediction, confident = classifier.predict(array)
+            if not confident:
+                stroke = BoundingStroke(CoordinatePair(x, y), CoordinatePair(x + w, y + h))
+                stroke.draw(self.canvas.canvas, self.canvas.image)
+                self.confidence_strokes.append(stroke)
+            predicted_characters.append(prediction)
+            print(confident)
+            print(prediction)
+
+        app.update_text("".join(predicted_characters))
 
     def toggle_mode(self):
         if self.calc_mode:
@@ -401,22 +410,69 @@ class ToolbarFrame(ttk.Frame):
         self.update_buttons()
 
 class SettingsFrame(ttk.Frame):
-    def __init__(self, container, app):
+    def __init__(self, container, app, fullscreen=False, theme=THEMES["Light"]):
         super().__init__(container)
-        self.app = app
+
+        self.fullscreen = fullscreen
+        self.theme = theme
+
+        self.initialize(app)
 
         ttk.Label(self, text="Application Theme:").grid(row=0, column=0, padx=10)
 
-        self.theme_var = tk.StringVar(value=self.app.current_theme.name)
+        self.theme_var = tk.StringVar(value=app.current_theme.name)
 
         self.theme_dropdown = ttk.Combobox(self, textvariable=self.theme_var, values=list(THEMES.keys()),state="readonly")
         self.theme_dropdown.grid(row=0, column=1, padx=10, pady=10)
-        self.theme_dropdown.bind("<<ComboboxSelected>>", self.change_theme)
+        self.theme_dropdown.bind("<<ComboboxSelected>>", command=lambda: self.set_and_save(self.change_theme))
+
+        ttk.Label(self, text="Toggle Fullscreen:").grid(row=1, column=0)
+        ttk.Button(self, text="◱", command=lambda: self.set_and_save(self.toggle_fullscreen)).grid(row=1, column=1)
+
+        ttk.Label(self, text="Close:").grid(row=2, column=0)
+        ttk.Button(self, text="✕", command=app.destroy).grid(row=2, column=1)
 
     def change_theme(self, event=None):
         selected_theme = self.theme_var.get()
-        self.app.current_theme = THEMES[selected_theme]
-        self.app.apply_theme()
+        app.current_theme = THEMES[selected_theme]
+        app.apply_theme()
+
+    def set_and_save(self, function):
+        function()
+        self.save_settings()
+
+    def save_settings(self):
+        settings = {
+            "theme": self.theme.__dict__,
+            "fullscreen": self.fullscreen
+        }
+        json.dump(settings, open("./settings.json", "w"), indent=2)
+
+    def load_settings(self):
+        settings_fp = Path("./settings.json")
+        if not settings_fp.is_file(): return
+
+        settings = json.load(open(str(settings_fp), "r"))
+        self.theme = Theme(**settings["theme"])
+        self.fullscreen = settings["fullscreen"]
+
+    # Todo set theme, based on a dropdown
+    def toggle_theme(self):
+        if self.theme == THEMES["Light"]:
+            self.theme = THEMES["Dark"]
+        else:
+            self.theme = THEMES["Light"]
+        app.set_theme(self.theme)
+
+
+    def toggle_fullscreen(self):
+        self.fullscreen = not self.fullscreen
+        app.attributes("-fullscreen", self.fullscreen)
+
+    def initialize(self, app):
+        self.load_settings()
+        app.attributes("-fullscreen", self.fullscreen)
+        app.set_theme(self.theme)
 
 class App(tk.Tk):
     def __init__(self):
@@ -478,6 +534,11 @@ class App(tk.Tk):
 
         self.apply_theme()
 
+    def set_theme(self, theme):
+        self.current_theme = theme
+
+        self.apply_theme()
+
     def apply_theme(self):
         theme = self.current_theme
 
@@ -492,7 +553,7 @@ class App(tk.Tk):
         self.style.map("TNotebook.Tab",background=[("selected", theme.accent)])
 
         self.style.configure("My.TFrame",background=theme.accent)
-        
+
         self.style.configure("TCombobox", foreground=theme.foreground, fieldbackground=theme.canvas, background=theme.background)
 
         self.canvas_frame.canvas.configure(bg=theme.canvas, highlightbackground=theme.border)
@@ -505,7 +566,6 @@ class App(tk.Tk):
         self.canvas_frame.toggle_mode()
 
     def update_text(self, equation):
-        # todo send model code here
         self.extended_history_frame.equation_history.enqueue(equation)
         self.history_frame.equation_history.enqueue(equation)
 
