@@ -67,9 +67,9 @@ class BoundingStroke(Stroke):
             self.end = temp
 
 class EraserStroke(Stroke):
-    def __init__(self, start, end):
+    def __init__(self, start, end, color="white"):
         # Start is unused in this class
-        super().__init__(start, end, "white")
+        super().__init__(start, end, color)
 
     def draw_canvas(self, canvas):
         coords = self.get_circle_coords(self.end, 16)

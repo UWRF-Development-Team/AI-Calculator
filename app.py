@@ -141,7 +141,13 @@ class CanvasFrame(ttk.Frame):
         if self.drawing:
             start = CoordinatePair(self.old_x, self.old_y)
             # Can be either a dark line (Brush) or white line (Eraser)
-            stroke = self.draw_type(start, end)
+            
+            #Sets current drawing color to stroke color or eraser color
+            if self.draw_type == BrushStroke:
+                stroke = BrushStroke(start, end, self.winfo_toplevel().current_theme.stroke)
+            else:
+                stroke = EraserStroke(start, end, self.winfo_toplevel().current_theme.canvas)
+
             stroke.draw(self.canvas, self.draw)
             self.current_stroke.append(stroke)
         else:
@@ -492,7 +498,7 @@ class App(tk.Tk):
         self.canvas_frame.canvas.configure(bg=theme.canvas, highlightbackground=theme.border)
 
         if hasattr(self, "canvas_frame") and hasattr(self.canvas_frame, "history"):
-            self.canvas_frame.history.change_stroke_color(theme.stroke)
+            self.canvas_frame.history.change_stroke_color(theme.stroke, theme.canvas)
 
     def toggle_mode(self, event=None):
         self.toolbar_frame.toggle_mode()
