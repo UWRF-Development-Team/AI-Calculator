@@ -424,7 +424,7 @@ class SettingsFrame(ttk.Frame):
 
         self.theme_dropdown = ttk.Combobox(self, textvariable=self.theme_var, values=list(THEMES.keys()),state="readonly")
         self.theme_dropdown.grid(row=0, column=1, padx=10, pady=10)
-        self.theme_dropdown.bind("<<ComboboxSelected>>", command=lambda: self.set_and_save(self.change_theme))
+        self.theme_dropdown.bind("<<ComboboxSelected>>", lambda event: self.set_and_save(self.change_theme))
 
         ttk.Label(self, text="Toggle Fullscreen:").grid(row=1, column=0)
         ttk.Button(self, text="◱", command=lambda: self.set_and_save(self.toggle_fullscreen)).grid(row=1, column=1)
@@ -432,10 +432,10 @@ class SettingsFrame(ttk.Frame):
         ttk.Label(self, text="Close:").grid(row=2, column=0)
         ttk.Button(self, text="✕", command=app.destroy).grid(row=2, column=1)
 
-    def change_theme(self, event=None):
+    def change_theme(self):
         selected_theme = self.theme_var.get()
-        app.current_theme = THEMES[selected_theme]
-        app.apply_theme()
+        self.theme = THEMES[selected_theme]
+        app.set_theme(self.theme)
 
     def set_and_save(self, function):
         function()
@@ -455,15 +455,6 @@ class SettingsFrame(ttk.Frame):
         settings = json.load(open(str(settings_fp), "r"))
         self.theme = Theme(**settings["theme"])
         self.fullscreen = settings["fullscreen"]
-
-    # Todo set theme, based on a dropdown
-    def toggle_theme(self):
-        if self.theme == THEMES["Light"]:
-            self.theme = THEMES["Dark"]
-        else:
-            self.theme = THEMES["Light"]
-        app.set_theme(self.theme)
-
 
     def toggle_fullscreen(self):
         self.fullscreen = not self.fullscreen
